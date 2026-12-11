@@ -1,10 +1,13 @@
 name: Build & Publish
 
 # Thin caller: versioning, build and publish live in openg2p/openg2p-packaging@v1.
-# One addition to the standard stub: the catalogue UI source (repo and ref) is
-# read from ui-source.json, so the ref is set in one place. Packaging resolves
-# that ref to a commit SHA, passes it as the CATALOGUE_UI_REF build-arg and
-# records it as the org.openg2p.pin.catalogue-ui-ref label on the image.
+# Two additions to the standard stub:
+#   * The catalogue UI source (repo and ref) is read from ui-source.json, so the
+#     ref is set in one place. Packaging resolves that ref to a commit SHA, passes
+#     it as the CATALOGUE_UI_REF build-arg and records it as the
+#     org.openg2p.pin.catalogue-ui-ref label on the image.
+#   * Nothing is built or published while ui-overrides/ holds no files (only
+#     .gitkeep): the image would just repeat the standard openg2p/master-data-ui.
 
 on:
   push:
@@ -29,16 +32,24 @@ jobs:
     outputs:
       repo: ${{ steps.read.outputs.repo }}
       ref: ${{ steps.read.outputs.ref }}
+      has_overrides: ${{ steps.read.outputs.has_overrides }}
     steps:
       - uses: actions/checkout@v4
-      - name: Read ui-source.json
+      - name: Read ui-source.json and check ui-overrides/
         id: read
         run: |
           echo "repo=$(jq -r .repo ui-source.json)" >> "$GITHUB_OUTPUT"
           echo "ref=$(jq -r .ref ui-source.json)" >> "$GITHUB_OUTPUT"
+          if [ -n "$(find ui-overrides -type f ! -name .gitkeep ! -name .DS_Store 2>/dev/null | head -1)" ]; then
+            echo "has_overrides=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_overrides=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ui-overrides/ is empty: no image is built (it would be the standard catalogue UI)."
+          fi
 
   build-publish:
     needs: ui-source
+    if: needs.ui-source.outputs.has_overrides == 'true'
     uses: openg2p/openg2p-packaging/.github/workflows/build-publish.yml@v1
     with:
       changelog_skip_ai: ${{ inputs.changelog_skip_ai || false }}
