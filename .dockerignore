@@ -1,0 +1,10 @@
+# The image build fetches the catalogue UI itself: only ui-source.json,
+# ui-protected-paths.txt, ui-overrides/ and scripts/ are needed.
+.git
+.github
+.ui-source
+.app
+.app-staging
+node_modules
+helm
+**/.DS_Store

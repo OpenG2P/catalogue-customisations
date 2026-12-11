@@ -1,0 +1,36 @@
+# Paths in the catalogue UI source (master-data-ui) that ui-overrides/ must not
+# replace. They handle sign-in, session cookies, CSRF and the calls to the
+# catalogue API: left alone, they keep getting the catalogue's fixes whenever
+# ui-source.json moves to a newer version. A build whose ui-overrides/ holds any
+# of them fails.
+#
+# One path per line, relative to master-data-ui/. A path ending in / covers
+# everything under it. Adding NEW files under these folders is refused too.
+
+# Sign-in, session cookies and the proxy to the catalogue API
+src/app/api/_lib/
+src/app/api/login/
+src/app/api/logout/
+src/app/api/me/
+src/app/api/permissions/
+src/proxy.ts
+src/shared/utils/csrf.ts
+src/context/AuthProviders.tsx
+src/context/Authcontext.tsx
+src/context/RbacContext.tsx
+
+# Routes that forward the screens' calls to the catalogue API. They follow the
+# API: replacing them gains nothing and can break with the next version.
+src/app/api/attributes/
+src/app/api/geo/
+src/app/api/catalogue/
+src/app/api/catalogue-boundary/
+src/app/api/awe/
+
+# Allowed, with a warning. Replacing these freezes the UI's packages and build
+# settings at your copy: from then on, every catalogue upgrade needs you to bring
+# your copy in line by hand. Replace them only to add a package (override
+# package.json and package-lock.json together).
+warn: package.json
+warn: package-lock.json
+warn: next.config.ts

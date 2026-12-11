@@ -1,0 +1,69 @@
+name: Build & Publish
+
+# Thin caller: versioning, build and publish live in openg2p/openg2p-packaging@v1.
+# One addition to the standard stub: the catalogue UI source (repo and ref) is
+# read from ui-source.json, so the ref is set in one place. Packaging resolves
+# that ref to a commit SHA, passes it as the CATALOGUE_UI_REF build-arg and
+# records it as the org.openg2p.pin.catalogue-ui-ref label on the image.
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  workflow_dispatch:
+    inputs:
+      changelog_skip_ai:
+        description: 'Skip the AI summary — publish the changelog from commit messages only (use when AI is unavailable). Leave OFF for a normal run.'
+        type: boolean
+        default: false
+      changelog_regenerate:
+        description: 'Backfill the AI summary for a release that published without one: enter its release version e.g. 1.0.1 (a bare N.N.N, not a develop version). Leave EMPTY for a normal run.'
+        type: string
+        default: ''
+
+jobs:
+  ui-source:
+    # Same gate as packaging: Dependabot runs get no secrets and cannot publish.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      repo: ${{ steps.read.outputs.repo }}
+      ref: ${{ steps.read.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read ui-source.json
+        id: read
+        run: |
+          echo "repo=$(jq -r .repo ui-source.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref ui-source.json)" >> "$GITHUB_OUTPUT"
+
+  build-publish:
+    needs: ui-source
+    uses: openg2p/openg2p-packaging/.github/workflows/build-publish.yml@v1
+    with:
+      changelog_skip_ai: ${{ inputs.changelog_skip_ai || false }}
+      changelog_regenerate: ${{ inputs.changelog_regenerate || '' }}
+
+      images: |
+        [
+          {
+            "name": "catalogue-customisations-ui",
+            "repo": "openg2p/catalogue-customisations-ui",
+            "dockerfile": "docker/ui/Dockerfile",
+            "pins": [
+              {
+                "arg": "CATALOGUE_UI_REF",
+                "repo": "${{ needs.ui-source.outputs.repo }}",
+                "ref": "${{ needs.ui-source.outputs.ref }}"
+              }
+            ]
+          }
+        ]
+
+      packaging-ref: v1
+
+    secrets:
+      docker_hub_actor: ${{ secrets.docker_hub_actor }}
+      docker_hub_token: ${{ secrets.docker_hub_token }}
+      OPENG2P_BOT_GITHUB_PAT: ${{ secrets.OPENG2P_BOT_GITHUB_PAT }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

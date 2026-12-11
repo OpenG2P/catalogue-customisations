@@ -1,0 +1,19 @@
+# Run the customised catalogue UI in place of the standard one.
+#
+# The catalogue (Master Data Service) is installed by the openg2p-commons-services
+# chart, under `masterData`. Set your image and tag below, then pass this file
+# to that release (Helm: `-f helm/commons-services-values.yaml` on the upgrade;
+# Rancher: add the same keys in the app's YAML). Only the UI image changes: the
+# catalogue API, the seed job and every other value stay as they are.
+#
+# Installing the openg2p-master-data chart on its own instead? Use the same keys
+# without the `masterData:` level.
+#
+# Build the UI from the same catalogue version as the API the release runs; see
+# "Keeping the UI and the API in step" in
+# https://docs.openg2p.org/platform/platform-services/master-data-service/ui-customisations
+masterData:
+  masterDataUi:
+    image:
+      repository: openg2p/catalogue-customisations-ui
+      tag: develop
